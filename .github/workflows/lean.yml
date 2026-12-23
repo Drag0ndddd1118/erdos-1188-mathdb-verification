@@ -20,11 +20,14 @@ jobs:
         run: |
           lake build
           lake env lean Proof.lean
-      - name: Verify Submission.lean against FtpEvalBench.E1188
+      - name: Verify Submission.lean against official FtpEvalBench.E1188
         run: |
+          cat << 'EOF' > MathDBUtil.lean
+          import Mathlib
+          EOF
           mkdir -p FtpEvalBench
           cat << 'EOF' > FtpEvalBench/E1188.lean
-          import Mathlib
+          import MathDBUtil
           namespace Problem
           open Filter
           open scoped Topology
@@ -54,6 +57,9 @@ jobs:
           cat << 'EOF' >> lakefile.toml
 
           [[lean_lib]]
+          name = "MathDBUtil"
+
+          [[lean_lib]]
           name = "FtpEvalBench"
 
           [[lean_lib]]
@@ -62,6 +68,9 @@ jobs:
           [[lean_lib]]
           name = "AuditSub"
           EOF
-          lake build Submission AuditSub
+          lake build Submission
+          OUT=$(lake env lean AuditSub.lean)
+          echo "$OUT"
+          echo "$OUT" | grep -Fq "'Submission.solution' depends on axioms: [propext, Classical.choice, Quot.sound]"
           git checkout -- lakefile.toml
-          rm -rf FtpEvalBench AuditSub.lean
+          rm -rf MathDBUtil.lean FtpEvalBench AuditSub.lean
