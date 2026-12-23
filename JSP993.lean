@@ -388,7 +388,7 @@ theorem F_le_pow (x : ℕ) : F x ≤ (x + 1) ^ x := by
   calc
     F x ≤ ∏ n ∈ smoothModuliUpTo x, (n + 1) := F_le_prod_smooth x
     _ ≤ ∏ _n ∈ smoothModuliUpTo x, (x + 1) := by
-      refine Finset.prod_le_prod fun n hn => ?_
+      refine Finset.prod_le_prod' fun n hn => ?_
       have hle : n ≤ x := (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).2
       omega
     _ = (x + 1) ^ (smoothModuliUpTo x).card := Finset.prod_const (x + 1)
@@ -1282,7 +1282,7 @@ lemma centralBinom_le_pow_primesLt (m : ℕ) (hm : 1 ≤ m) :
   calc
     ∏ p ∈ m.centralBinom.primeFactors, p ^ (m.centralBinom.factorization p)
         ≤ ∏ _p ∈ m.centralBinom.primeFactors, (2 * m) := by
-      refine Finset.prod_le_prod fun p _ => ?_
+      refine Finset.prod_le_prod' fun p _ => ?_
       rw [Nat.centralBinom_eq_two_mul_choose]
       exact Nat.pow_factorization_choose_le (by omega)
     _ = (2 * m) ^ m.centralBinom.primeFactors.card := Finset.prod_const (2 * m)
@@ -1335,7 +1335,7 @@ lemma prod_prime_fact_ge_two_pow (P : ℕ) :
     2 ^ ((primesLt P).card * ((primesLt P).card - 1) / 2 - 2 * (primesLt P).card) ≤
       ∏ p ∈ primesLt P, (p - 1).factorial := by
   have h1 : ∏ p ∈ primesLt P, 2 ^ (p - 2) ≤ ∏ p ∈ primesLt P, (p - 1).factorial := by
-    refine Finset.prod_le_prod fun p hp => ?_
+    refine Finset.prod_le_prod' fun p hp => ?_
     have hp' : p.Prime := (Finset.mem_filter.mp hp).2
     have hp2 : 2 ≤ p := hp'.two_le
     simpa [Nat.sub_sub] using two_pow_pred_le_factorial (p - 1) (by omega)
@@ -1367,7 +1367,7 @@ lemma primesLt_card_lower {P : ℕ} (hP : 200 ≤ P) :
   have h4 : (4 : ℝ) ^ m ≤ ((2 * m + 1 : ℕ) : ℝ) * ((2 * m : ℕ) : ℝ) ^ (primesLt P).card := by
     have hnat : 4 ^ m ≤ (2 * m + 1) * (2 * m) ^ (primesLt P).card := by
       calc
-        4 ^ m ≤ (2 * m + 1) * m.centralBinom := Nat.four_pow_le_two_mul_add_one_mul_centralBinom m
+        4 ^ m ≤ (2 * m + 1) * m.centralBinom := le_trans (Nat.four_pow_le_two_mul_self_mul_centralBinom m hm1) (Nat.mul_le_mul_right _ (by omega))
         _ ≤ (2 * m + 1) * (2 * m) ^ (primesLt (2 * m + 1)).card :=
           Nat.mul_le_mul_left _ (centralBinom_le_pow_primesLt m hm1)
         _ ≤ (2 * m + 1) * (2 * m) ^ (primesLt P).card :=
