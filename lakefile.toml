@@ -1,4 +1,4 @@
-name = "erdos-1188-mathdb-verification"
+name = "erdos_1188_mathdb_verification"
 version = "0.1.0"
 defaultTargets = ["JSP993", "Proof"]
 

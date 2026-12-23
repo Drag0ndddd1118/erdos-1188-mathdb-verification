@@ -111,7 +111,7 @@
       "configFile": "lakefile.toml"
     }
   ],
-  "name": "erdos-1188-mathdb-verification",
+  "name": "erdos_1188_mathdb_verification",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }
