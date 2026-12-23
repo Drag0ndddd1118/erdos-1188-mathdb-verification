@@ -3,6 +3,8 @@ import JSP993
 
 namespace Submission
 
+open scoped Classical
+
 private lemma coveringSystemsUpTo_eq (x : ℕ) :
     (Problem.ClassesUpTo x).powerset.filter Problem.IsMinimalDistinctCoveringSystem =
       JSP993.coveringSystemsUpTo x := by
