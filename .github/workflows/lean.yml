@@ -1,0 +1,67 @@
+name: Lean CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Get Mathlib cache
+        run: lake exe cache get
+      - name: Build and verify
+        run: |
+          lake build
+          lake env lean Proof.lean
+      - name: Verify Submission.lean against FtpEvalBench.E1188
+        run: |
+          mkdir -p FtpEvalBench
+          cat << 'EOF' > FtpEvalBench/E1188.lean
+          import Mathlib
+          namespace Problem
+          open Filter
+          open scoped Topology
+          abbrev CongruenceClass := ℕ × ℕ
+          def ValidClass (c : CongruenceClass) : Prop := 2 ≤ c.1 ∧ c.2 < c.1
+          def Satisfies (z : ℤ) (c : CongruenceClass) : Prop := z % (c.1 : ℤ) = (c.2 : ℤ)
+          def Covers (S : Finset CongruenceClass) : Prop := ∀ z : ℤ, ∃ c ∈ S, Satisfies z c
+          def HasDistinctModuli (S : Finset CongruenceClass) : Prop :=
+            ∀ ⦃c₁⦄, c₁ ∈ S → ∀ ⦃c₂⦄, c₂ ∈ S → c₁.1 = c₂.1 → c₁ = c₂
+          def IsMinimalDistinctCoveringSystem (S : Finset CongruenceClass) : Prop :=
+            (∀ c ∈ S, ValidClass c) ∧ HasDistinctModuli S ∧ Covers S ∧
+              ∀ T : Finset CongruenceClass, T ⊂ S → ¬ Covers T
+          def ClassesUpTo (x : ℕ) : Finset CongruenceClass :=
+            (Finset.Icc 2 x).biUnion fun n => (Finset.range n).image fun a => (n, a)
+          open scoped Classical in
+          noncomputable def coveringCount (x : ℕ) : ℕ :=
+            ((ClassesUpTo x).powerset.filter IsMinimalDistinctCoveringSystem).card
+          abbrev Target : Prop :=
+              Tendsto (fun x : ℕ => Real.log (Real.log (coveringCount x : ℝ)) / Real.log (x : ℝ))
+                atTop (𝓝 1)
+          end Problem
+          EOF
+          cat << 'EOF' > AuditSub.lean
+          import Submission
+          #print axioms Submission.solution
+          EOF
+          cat << 'EOF' >> lakefile.toml
+
+          [[lean_lib]]
+          name = "FtpEvalBench"
+
+          [[lean_lib]]
+          name = "Submission"
+
+          [[lean_lib]]
+          name = "AuditSub"
+          EOF
+          lake build Submission AuditSub
+          git checkout -- lakefile.toml
+          rm -rf FtpEvalBench AuditSub.lean
